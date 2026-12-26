@@ -1,0 +1,18 @@
+export type Page = 'dashboard' | 'quotes' | 'invoices' | 'customers' | 'products' | 'supplier-quotes' | 'inventory' | 'receivables' | 'reports' | 'audit' | 'settings';
+export type DocType = 'quote' | 'invoice';
+export type Status = 'draft' | 'sent' | 'approved' | 'unpaid' | 'partial' | 'paid' | 'overdue' | 'cancelled';
+export type BaseUnit = 'kg' | 'liter' | 'unit';
+
+export interface Customer { id: string; name: string; contact: string; phone: string; address: string; nationalId: string; economicCode?: string }
+export interface Product { id: string; name: string; brand: string; category: string; unit: string; packaging: string; price: number; costPrice?: number; minStock?: number; baseUnit?: BaseUnit; unitSize?: number }
+export interface DocumentItem { id: string; productId?: string; name: string; brand: string; unit: string; quantity: number; price: number; costPrice?: number }
+export interface Document { id: string; type: DocType; number: string; date: string; customerId: string; customerName: string; customerPhone: string; customerAddress: string; customerNationalId: string; customerEconomicCode?: string; paymentTerms?: string; deliveryTerms?: string; dueDate?: string; stockApplied?: boolean; items: DocumentItem[]; discount: number; tax: number; status: Status; notes: string; validUntil: string; createdAt: string }
+export interface SupplierQuote { id: string; productName: string; brand: string; supplier: string; price: number; unit: string; packaging: string; date: string; notes: string; phone: string; shippingCost?: number; minimumOrder?: number; baseUnit?: BaseUnit; unitSize?: number }
+export interface InventoryBatch { id: string; productId: string; productName: string; brand: string; quantity: number; batch: string; expiryDate: string; location: string; createdAt: string }
+export interface StockMovement { id: string; productId: string; batchId?: string; quantity: number; date: string; type: 'in' | 'out' | 'adjust'; referenceId?: string; referenceNumber?: string; notes: string }
+export interface Payment { id: string; documentId: string; customerId: string; customerName: string; amount: number; date: string; method: 'cash' | 'transfer' | 'check' | 'other'; status: 'received' | 'pending' | 'bounced'; checkNumber?: string; bank?: string; dueDate?: string; notes: string }
+export interface AuditEntry { id: string; date: string; action: string; entity: string; detail: string }
+export interface Settings { name: string; manager: string; phone: string; address: string; economicCode: string; nationalId: string; registration: string; defaultTax: number; terms: string; autoBackup?: boolean; backupRetention?: number; pinHash?: string; pinSalt?: string }
+export interface Data { version: number; demo: boolean; documents: Document[]; customers: Customer[]; products: Product[]; supplierQuotes: SupplierQuote[]; inventory: InventoryBatch[]; stockMovements: StockMovement[]; payments: Payment[]; audit: AuditEntry[]; settings: Settings; counters: { quote: number; invoice: number } }
+export interface DesktopApi { get: () => Promise<unknown>; save: (data: unknown, allowUnlock?: boolean) => Promise<boolean>; backup: (data: unknown) => Promise<string | null>; restore: () => Promise<unknown>; autoBackup: (data: unknown, retention: number, date?: string) => Promise<boolean>; listBackups: () => Promise<Array<{ date: string; data: unknown }>>; print: () => Promise<void>; pdf: (name: string) => Promise<string | null>; excel: (name: string, data: number[]) => Promise<string | null> }
+declare global { interface Window { desktop?: DesktopApi; __AL_NASER_STANDALONE__?: boolean } }

@@ -1,0 +1,6 @@
+Al Naser — Third-party notices
+
+This application includes React and ReactDOM (MIT), Lucide icons (ISC), ExcelJS (MIT), Jalaali-JS (MIT), and Vazirmatn (SIL Open Font License 1.1). Their license texts are included in the licenses folder of this archive.
+
+The portable Windows executable embeds Bun 1.5.0 (MIT) and its runtime dependencies. Bun source and licensing information: https://github.com/oven-sh/bun/blob/main/LICENSE.md
+Bun statically links JavaScriptCore/WebKit (LGPL); upstream source and relinking information are documented in the Bun license above.

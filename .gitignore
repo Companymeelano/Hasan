@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+release/
+.vite/
+coverage/
+playwright-report/
+test-results/
+*.log
+*.tsbuildinfo
+.arena/
+.DS_Store
+windows/assets.json
+artifacts/*.zip
