@@ -1,23 +1,18 @@
 import type { Data } from '../types';
 import { totals } from './calculations';
+import { customerKey, matchesCustomer } from './customers';
 
-export function profitReport(data: Data) {
-  const invoices = data.documents.filter((doc) => doc.type === 'invoice' && doc.status !== 'cancelled');
+export interface ReportFilters { from?: string; to?: string; customer?: string }
+export function inRange(date: string, filters: ReportFilters = {}) { return (!filters.from || date >= filters.from) && (!filters.to || date <= filters.to); }
+export function reportInvoices(data: Data, filters: ReportFilters = {}) { return data.documents.filter((doc) => doc.type === 'invoice' && doc.status !== 'cancelled' && inRange(doc.date, filters) && matchesCustomer(data, filters.customer || '', doc)); }
+export function profitReport(data: Data, filters: ReportFilters = {}) {
+  const invoices = reportInvoices(data, filters);
   const products = new Map<string, { name: string; brand: string; quantity: number; sales: number; cost: number; profit: number }>();
   const customers = new Map<string, { name: string; sales: number; cost: number; profit: number }>();
-  let sales = 0; let cost = 0; let missing = 0;
-  for (const doc of invoices) {
-    const subtotal = totals(doc).subtotal; const discount = totals(doc).discount; const factor = subtotal ? (subtotal - discount) / subtotal : 1;
-    for (const item of doc.items) {
-      const purchase = item.costPrice ?? data.products.find((product) => product.id === item.productId)?.costPrice;
-      if (purchase === undefined) missing++;
-      const sale = Math.round(item.quantity * item.price * factor); const paid = (purchase || 0) * item.quantity; const profit = sale - paid;
-      sales += sale; cost += paid;
-      const key = item.productId || `${item.name}|${item.brand}`; const product = products.get(key) || { name: item.name, brand: item.brand, quantity: 0, sales: 0, cost: 0, profit: 0 };
-      product.quantity += item.quantity; product.sales += sale; product.cost += paid; product.profit += profit; products.set(key, product);
-      const customerKey = doc.customerId || doc.customerName; const customer = customers.get(customerKey) || { name: doc.customerName, sales: 0, cost: 0, profit: 0 };
-      customer.sales += sale; customer.cost += paid; customer.profit += profit; customers.set(customerKey, customer);
-    }
-  }
-  return { sales, cost, profit: sales - cost, missing, products: Array.from(products.values()).sort((a, b) => b.sales - a.sales), customers: Array.from(customers.values()).sort((a, b) => b.sales - a.sales) };
+  let sales = 0; let cost = 0; let missing = 0; let returns = 0;
+  const add = (key: string, name: string, brand: string, quantity: number, sale: number, purchase: number, customerId: string, customerName: string) => { sales += sale; cost += purchase; const product = products.get(key) || { name, brand, quantity: 0, sales: 0, cost: 0, profit: 0 }; product.quantity += quantity; product.sales += sale; product.cost += purchase; product.profit += sale - purchase; products.set(key, product); const customerKeyValue = customerKey(customerId, customerName); const customer = customers.get(customerKeyValue) || { name: customerName, sales: 0, cost: 0, profit: 0 }; customer.sales += sale; customer.cost += purchase; customer.profit += sale - purchase; customers.set(customerKeyValue, customer); };
+  for (const doc of invoices) { const subtotal = totals(doc).subtotal; const factor = subtotal ? (subtotal - totals(doc).discount) / subtotal : 1; for (const item of doc.items) { const purchase = item.costPrice ?? data.products.find((product) => product.id === item.productId)?.costPrice; if (purchase === undefined) missing++; add(item.productId || `${item.name}|${item.brand}`, item.name, item.brand, item.quantity, Math.round(item.quantity * item.price * factor), Math.round((purchase || 0) * item.quantity), doc.customerId, doc.customerName); } }
+  for (const entry of (data.returns || []).filter((entry) => inRange(entry.date, filters) && matchesCustomer(data, filters.customer || '', entry))) { const doc = data.documents.find((document) => document.id === entry.documentId); if (!doc || doc.status === 'cancelled') continue; const subtotal = totals(doc).subtotal; const factor = subtotal ? (subtotal - totals(doc).discount) / subtotal : 1; returns += entry.amount; for (const item of entry.items) { const original = doc.items.find((line) => line.id === item.itemId); const purchase = item.costPrice ?? original?.costPrice ?? data.products.find((product) => product.id === item.productId)?.costPrice; add(item.productId || `${item.name}|${item.brand}`, item.name, item.brand, -item.quantity, -Math.round(item.quantity * item.price * factor), -Math.round((purchase || 0) * item.quantity), entry.customerId, entry.customerName); } }
+  const purchaseTotal = (data.purchases || []).filter((entry) => inRange(entry.date, filters)).reduce((sum, entry) => sum + entry.freight + entry.items.reduce((total, item) => total + item.quantity * item.price, 0), 0);
+  return { sales, cost, profit: sales - cost, missing, returns, purchaseTotal, products: Array.from(products.values()).sort((a, b) => b.sales - a.sales), customers: Array.from(customers.values()).sort((a, b) => b.sales - a.sales) };
 }

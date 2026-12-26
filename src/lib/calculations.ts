@@ -8,6 +8,7 @@ export const statuses: Record<Status, { label: string; tone: string }> = {
   partial: { label: 'پرداخت جزئی', tone: 'amber' },
   paid: { label: 'پرداخت‌شده', tone: 'green' },
   overdue: { label: 'سررسید گذشته', tone: 'red' },
+  returned: { label: 'مرجوعی', tone: 'blue' },
   cancelled: { label: 'لغوشده', tone: 'red' },
 };
 

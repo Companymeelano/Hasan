@@ -48,7 +48,7 @@ export function seedData(): Data {
   const inventory = products.map((product, index) => ({ id: `b${index + 1}`, productId: product.id, productName: product.name, brand: product.brand, quantity: quantities[index], batch: `AN-${1405}-${String(index + 1).padStart(3, '0')}`, expiryDate: index === 5 ? daysAgo(-20) : index === 1 ? daysAgo(-45) : daysAgo(-180), location: 'انبار اصلی', createdAt: `${isoDate()}T08:00:00.000Z` }));
   const payments = docs.filter((doc) => doc.type === 'invoice' && doc.status === 'paid').map((doc) => ({ id: `pay-${doc.id}`, documentId: doc.id, customerId: doc.customerId, customerName: doc.customerName, amount: totals(doc).total, date: doc.date, method: 'transfer' as const, status: 'received' as const, notes: 'دادهٔ نمونه' }));
   return {
-    version: 2, demo: true, documents: docs, customers, products, inventory, stockMovements: [], payments, audit: [],
+    version: 3, demo: true, documents: docs, customers, products, inventory, stockMovements: [], payments, audit: [], returns: [], purchases: [], orders: [],
     supplierQuotes: [
       { id: 'q1', productName: 'عدس سبز', brand: 'گلستان', supplier: 'پخش بهین', price: 1240000, unit: 'کیسه', packaging: '۱۰ کیلویی', date: isoDate(), notes: 'موجود؛ تحویل در انبار', phone: '', shippingCost: 0, minimumOrder: 1, baseUnit: 'kg', unitSize: 10 },
       { id: 'q2', productName: 'عدس سبز', brand: 'سبزفام', supplier: 'پخش کارون', price: 1190000, unit: 'کیسه', packaging: '۱۰ کیلویی', date: isoDate(), notes: 'حداقل سفارش ۵ کیسه', phone: '', shippingCost: 100000, minimumOrder: 5, baseUnit: 'kg', unitSize: 10 },
@@ -66,4 +66,4 @@ export function seedData(): Data {
   };
 }
 
-export function emptyData(): Data { const data = seedData(); return { ...data, demo: false, documents: [], customers: [], products: [], supplierQuotes: [], inventory: [], stockMovements: [], payments: [], audit: [], counters: { quote: 0, invoice: 0 } }; }
+export function emptyData(): Data { const data = seedData(); return { ...data, version: 3, demo: false, documents: [], customers: [], products: [], supplierQuotes: [], inventory: [], stockMovements: [], payments: [], audit: [], returns: [], purchases: [], orders: [], counters: { quote: 0, invoice: 0 } }; }

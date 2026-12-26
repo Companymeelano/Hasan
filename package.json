@@ -1,6 +1,6 @@
 {
   "name": "al-naser-food-distribution",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "description": "برنامهٔ مدیریت پیش‌فاکتور، فاکتور و استعلام قیمت پخش مواد غذایی آل ناصر",
   "author": "پخش مواد غذایی آل ناصر",
@@ -13,7 +13,8 @@
     "desktop": "npm run build && electron .",
     "desktop:dev": "electron . --dev",
     "package:win": "npm run icon && npm run build && electron-builder --win nsis portable --x64",
-    "package:portable": "npm run icon && npm run build && node scripts/windows-assets.mjs && bun build windows/server.ts --compile --target=bun-windows-x64 --outfile=release/AlNaser-Windows.exe && node scripts/windows-patch.mjs",
+    "package:portable": "npm run icon && npm run build && node scripts/windows-assets.mjs && bun build windows/server.ts --compile --target=bun-windows-x64-baseline --windows-hide-console --outfile=release/AlNaser-Windows.exe && node scripts/windows-patch.mjs",
+    "package:zip": "npm run package:portable && node scripts/package-zip.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "icon": "node scripts/icon.mjs"

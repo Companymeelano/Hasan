@@ -29,10 +29,15 @@ if (groups.length) {
 }
 const versions = ResEdit.Resource.VersionInfo.fromEntries(resource.entries);
 const version = versions[0] || ResEdit.Resource.VersionInfo.create(1033, {}, []);
-version.setFileVersion(2, 0, 0, 0, 1033);
-version.setProductVersion(2, 0, 0, 0, 1033);
-version.setStringValues({ lang: 1033, codepage: 1200 }, { FileDescription: 'Al Naser Food Distribution', ProductName: 'Al Naser Food Distribution', CompanyName: 'Al Naser Food Distribution', OriginalFilename: 'AlNaser-Windows.exe', InternalName: 'AlNaser', LegalCopyright: 'Al Naser Food Distribution' });
+version.setFileVersion(3, 0, 0, 0, 1033);
+version.setProductVersion(3, 0, 0, 0, 1033);
+version.setStringValues({ lang: 1033, codepage: 1200 }, { FileDescription: 'Al Naser Food Distribution', ProductName: 'Al Naser Food Distribution', CompanyName: 'Al Naser Food Distribution', OriginalFilename: 'AlNaser-Windows.exe', InternalName: 'AlNaser', FileVersion: '3.0.0.0', ProductVersion: '3.0.0.0', LegalCopyright: 'Al Naser Food Distribution' });
 version.outputToResourceEntries(resource.entries);
+const manifestEntry = resource.entries.find((entry) => entry.type === 24 && entry.id === 1);
+const manifest = resource.getResourceEntriesAsString(24, 1)[0]?.[1];
+if (!manifestEntry || !manifest || !manifest.includes('{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}')) throw new Error('Windows 10 compatibility manifest is missing');
+const compatibleManifest = manifest.replace(/\s*<heapType[^>]*>SegmentHeap<\/heapType>/, '');
+resource.replaceResourceEntryFromString(24, 1, manifestEntry.lang, compatibleManifest);
 resource.outputResource(exe, true, false);
 const generated = exe.getSectionByEntry(PE.Format.ImageDirectoryEntry.Resource);
 if (!generated?.data || generated.info.virtualAddress !== resourceSection.virtualAddress) throw new Error('Resource section moved unexpectedly');
@@ -42,6 +47,7 @@ if (generated.data.byteLength < resourceSection.rawSize) data.fill(0, resourceSe
 data.writeUInt32LE(generated.info.virtualSize, resourceSection.offset + 8);
 data.writeUInt32LE(generated.info.virtualSize, pe + 24 + 112 + 2 * 8 + 4);
 data.writeUInt16LE(2, pe + 24 + 68);
-data.writeUInt32LE(0, pe + 24 + 64);
+const checksum = PE.calculateCheckSumForPE(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
+data.writeUInt32LE(checksum, pe + 24 + 64);
 await writeFile(file, data);
 console.log('Applied Al Naser icon, version information and Windows GUI subsystem.');

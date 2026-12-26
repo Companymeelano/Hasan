@@ -3,8 +3,9 @@ import { downloadBlob } from './storage';
 import { dateLabel, en, isoDate, jalaliInput, normalize, uid } from './format';
 import { totals } from './calculations';
 import { pricePerBase, quoteBase, quoteDuplicateKey } from './pricing';
-import { receivedAmount, remainingAmount } from './finance';
-import { profitReport } from './reports';
+import { ledgerEntries } from './finance';
+import { inRange, profitReport } from './reports';
+import type { ReportFilters } from './reports';
 
 const headers = ['محصول', 'برند', 'تأمین‌کننده', 'قیمت (تومان)', 'واحد', 'بسته‌بندی', 'تاریخ', 'توضیحات', 'تلفن', 'کرایه (تومان)', 'حداقل سفارش', 'واحد پایه', 'مقدار هر واحد پایه'];
 const aliases: Record<number, string[]> = {
@@ -22,15 +23,17 @@ export async function templateExcel() { const book = await workbook(); const she
 export async function exportQuotes(quotes: SupplierQuote[]) { const book = await workbook(); const sheet = book.addWorksheet('استعلام قیمت'); sheet.addRow([...headers, 'قیمت به ازای واحد پایه']); quotes.forEach((quote) => sheet.addRow([quote.productName, quote.brand, quote.supplier, quote.price, quote.unit, quote.packaging, dateLabel(quote.date), quote.notes, quote.phone, quote.shippingCost || 0, quote.minimumOrder || 1, quoteBase(quote)?.baseUnit || '', quoteBase(quote)?.unitSize || '', pricePerBase(quote) ?? ''])); style(sheet); return saveWorkbook(book, 'al-naser-supplier-quotes'); }
 export async function exportDocuments(data: Data) { const book = await workbook(); const sheet = book.addWorksheet('اسناد'); sheet.addRow(['شماره', 'نوع', 'مشتری', 'تاریخ', 'مبلغ (تومان)', 'وضعیت']); data.documents.forEach((doc) => sheet.addRow([doc.number, doc.type === 'quote' ? 'پیش‌فاکتور' : 'فاکتور', doc.customerName, dateLabel(doc.date), totals(doc).total, doc.status])); style(sheet); return saveWorkbook(book, 'al-naser-documents'); }
 
-export async function exportReports(data: Data) {
-  const book = await workbook(); const report = profitReport(data);
+export async function exportReports(data: Data, filters: ReportFilters = {}) {
+  const book = await workbook(); const report = profitReport(data, filters);
   const products = book.addWorksheet('سود محصولات'); products.addRow(['محصول', 'برند', 'تعداد', 'فروش', 'خرید', 'سود']); report.products.forEach((entry) => products.addRow([entry.name, entry.brand, entry.quantity, entry.sales, entry.cost, entry.profit])); style(products);
   const customers = book.addWorksheet('سود مشتریان'); customers.addRow(['مشتری', 'فروش', 'خرید', 'سود']); report.customers.forEach((entry) => customers.addRow([entry.name, entry.sales, entry.cost, entry.profit])); style(customers);
-  const trends = book.addWorksheet('روند قیمت'); trends.addRow(['تاریخ', 'محصول', 'برند', 'تأمین‌کننده', 'قیمت', 'قیمت به ازای واحد پایه']); [...data.supplierQuotes].sort((a, b) => a.date.localeCompare(b.date)).forEach((quote) => trends.addRow([dateLabel(quote.date), quote.productName, quote.brand, quote.supplier, quote.price, pricePerBase(quote) ?? ''])); style(trends);
+  const trends = book.addWorksheet('روند قیمت'); trends.addRow(['تاریخ', 'محصول', 'برند', 'تأمین‌کننده', 'قیمت', 'قیمت به ازای واحد پایه']); [...data.supplierQuotes].filter((quote) => inRange(quote.date, filters)).sort((a, b) => a.date.localeCompare(b.date)).forEach((quote) => trends.addRow([dateLabel(quote.date), quote.productName, quote.brand, quote.supplier, quote.price, pricePerBase(quote) ?? ''])); style(trends);
   return saveWorkbook(book, 'al-naser-profit-report');
 }
 
-export async function exportStatement(data: Data, customerId?: string) { const book = await workbook(); const sheet = book.addWorksheet('صورت حساب مشتری'); sheet.addRow(['مشتری', 'شماره', 'تاریخ', 'سررسید', 'مبلغ', 'دریافت‌شده', 'مانده']); data.documents.filter((doc) => doc.type === 'invoice' && doc.status !== 'cancelled' && (!customerId || doc.customerId === customerId)).forEach((doc) => sheet.addRow([doc.customerName, doc.number, dateLabel(doc.date), dateLabel(doc.dueDate || ''), totals(doc).total, receivedAmount(data, doc), remainingAmount(data, doc)])); style(sheet); return saveWorkbook(book, 'al-naser-customer-statement'); }
+export function statementRows(data: Data, customerId?: string, filters: ReportFilters = {}) { return ledgerEntries(data, customerId, filters).map((entry) => [entry.customerName, entry.label, dateLabel(entry.date), dateLabel(entry.dueDate), entry.debit, entry.credit, entry.balance]); }
+export async function exportStatement(data: Data, customerId?: string, filters: ReportFilters = {}) { const book = await workbook(); const sheet = book.addWorksheet('صورت حساب مشتری'); sheet.addRow(['مشتری', 'شماره / نوع', 'تاریخ', 'سررسید', 'بدهکار', 'بستانکار', 'مانده']); statementRows(data, customerId, filters).forEach((row) => sheet.addRow(row)); style(sheet); return saveWorkbook(book, 'al-naser-customer-statement'); }
+export async function exportTable(name: string, title: string, headers: string[], rows: unknown[][]) { const book = await workbook(); const sheet = book.addWorksheet(title); sheet.addRow(headers); rows.forEach((row) => sheet.addRow(row)); style(sheet); return saveWorkbook(book, name); }
 
 export function deduplicateQuotes(existing: SupplierQuote[], incoming: SupplierQuote[]) { const seen = new Set(existing.map(quoteDuplicateKey)); const unique: SupplierQuote[] = []; let duplicates = 0; for (const quote of incoming) { const key = quoteDuplicateKey(quote); if (seen.has(key)) { duplicates++; continue; } seen.add(key); unique.push(quote); } return { unique, duplicates }; }
 
