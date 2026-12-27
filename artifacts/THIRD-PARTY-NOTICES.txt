@@ -2,7 +2,9 @@ Al Naser — Third-party notices
 
 This application includes React and ReactDOM (MIT), Lucide icons (ISC), ExcelJS (MIT), Jalaali-JS (MIT), and Vazirmatn (SIL Open Font License 1.1). Their license texts are included in the licenses folder of this archive.
 
-The portable Windows executable embeds Node.js 22.24.0 (MIT) and its runtime dependencies. The Node.js license, including bundled dependency notices, is included as licenses/Node.txt. Source: https://github.com/nodejs/node/blob/v22.24.0/LICENSE
+The portable Windows executable and the Windows installer payload embed Node.js 22.24.0 (MIT) and its runtime dependencies. The Node.js license, including bundled dependency notices, is included as licenses/Node.txt. Source: https://github.com/nodejs/node/blob/v22.24.0/LICENSE
+
+The Windows setup is built with NSIS 3.13 (zlib/libpng and applicable compression-module licenses); its license and LZMA exception are included as licenses/NSIS.txt in the installed version. Source: https://github.com/NSIS-Dev/nsis
 
 Optional legacy x64 builds use Bun 1.5.0 (MIT) and its runtime dependencies. Bun source and licensing information: https://github.com/oven-sh/bun/blob/main/LICENSE.md
 Bun statically links JavaScriptCore/WebKit (LGPL); upstream source and relinking information are documented in the Bun license above.
