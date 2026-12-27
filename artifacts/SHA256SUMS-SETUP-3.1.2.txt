@@ -1,0 +1,2 @@
+3b8d5eb20fb0b7f98eb35e8bbbc87068788abb85715dc02bef0be9da56728610  AlNaser-Setup-3.1.2.exe
+ad776582270e108aed10aa9378ff177def197dd0c1a98724c6a6807d01758f34  AlNaser-Windows.exe

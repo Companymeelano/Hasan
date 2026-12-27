@@ -1,2 +1,2 @@
-183732ade3c6a4223ed9678a7272eef29fed1a09f300b8aaf6ce22e1a5e526e7  AlNaser-Windows.exe
-ae3fd0e8196e49cc3999e8336fdfc5ba484efaf2f0c8ff48475c60a6cc1714f7  AlNaser-Windows-3.1.1.zip
+ad776582270e108aed10aa9378ff177def197dd0c1a98724c6a6807d01758f34  AlNaser-Windows.exe
+f5a2d8aace2492c2f3d5b22cf9b0418f2779830382d4823c0b01dd7b4e1251c1  AlNaser-Windows-3.1.2.zip

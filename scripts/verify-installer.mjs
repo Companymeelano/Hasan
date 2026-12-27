@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as PE from 'pe-library';
 import * as ResEdit from 'resedit';
+import { verifyI386SeaBlob } from './windows-sea.mjs';
 
 const require = createRequire(import.meta.url);
 const hash = (data) => createHash('sha256').update(data).digest('hex');
@@ -70,9 +71,26 @@ function checkPe(data, label, version) {
   return { manifest, icons: groups.map((group) => group.icons.length), versions: strings.length };
 }
 
+function checkApplication(data) {
+  assert(data.subarray(0, 2).toString() === 'MZ', 'Application: not a Windows executable');
+  const pe = data.readUInt32LE(0x3c);
+  assert(data.toString('ascii', pe, pe + 4) === 'PE\0\0' && data.readUInt16LE(pe + 4) === 0x014c && data.readUInt16LE(pe + 24) === 0x010b, 'Application: must be Windows PE32/i386');
+  assert(data.readUInt16LE(pe + 24 + 68) === 2, 'Application: must be a GUI executable');
+  const checksum = data.readUInt32LE(pe + 24 + 64);
+  assert(checksum === PE.calculateCheckSumForPE(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength)), 'Application: invalid Windows PE checksum');
+  const executable = PE.NtExecutable.from(data, { ignoreCert: true });
+  const resource = PE.NtExecutableResource.from(executable);
+  const sea = resource.entries.find((entry) => entry.type === 10 && entry.id === 'NODE_SEA_BLOB');
+  assert(sea, 'Application: Node SEA resource is missing');
+  const decoded = verifyI386SeaBlob(Buffer.from(sea.bin));
+  assert(decoded.main.includes(Buffer.from('Starting Al Naser')) && decoded.main.includes(Buffer.from('/api/health')) && decoded.main.includes(Buffer.from('/api/data')), 'Application: full standalone server is missing from the 32-bit SEA blob');
+  return decoded;
+}
+
 export async function verifyInstaller(setup, app, version) {
   const setupData = await readFile(setup);
   const appData = await readFile(app);
+  const application = checkApplication(appData);
   const details = checkPe(setupData, 'Installer', version);
   const binary = await sevenZip();
   const listing = run(binary, ['l', '-slt', '-sccUTF-8', path.resolve(setup)]);
@@ -84,7 +102,9 @@ export async function verifyInstaller(setup, app, version) {
   const files = await walk(extraction);
   const find = (name) => files.find((file) => path.basename(file).toLowerCase() === name.toLowerCase());
   for (const name of ['AlNaser-Windows.exe', 'START-HERE.txt', 'THIRD-PARTY-NOTICES.txt', 'SHA256SUMS.txt', 'logo.svg', 'AlNaser-Diagnostic.cmd', 'Node.txt', 'NSIS.txt', 'ExcelJS.txt', 'Jalaali-JS.txt', 'Lucide.txt', 'React.txt', 'ReactDOM.txt', 'Vazirmatn.txt']) assert(find(name), `Installer payload is missing ${name}`);
-  assert(hash(await readFile(find('AlNaser-Windows.exe'))) === hash(appData), 'Embedded application differs from the full x86 application');
+  const embedded = await readFile(find('AlNaser-Windows.exe'));
+  assert(hash(embedded) === hash(appData), 'Embedded application differs from the full x86 application');
+  assert(checkApplication(embedded).main.equals(application.main), 'Embedded application has a different 32-bit SEA payload');
   const guide = await readFile(find('START-HERE.txt'));
   assert(guide.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf])), 'Installed Persian guide is missing its UTF-8 BOM');
   assert(guide.toString('utf8').includes('آل ناصر'), 'Installed Persian guide is empty or corrupt');
@@ -94,7 +114,7 @@ export async function verifyInstaller(setup, app, version) {
   assert(uninstaller, 'Installer payload is missing the generated Uninstall.exe');
   checkPe(await readFile(uninstaller), 'Uninstaller', version);
   console.log(`Verified NSIS PE32/i386 GUI, Windows 10 manifest, DPI awareness, ${details.icons.join('/')} icon sizes, Persian version strings and ${files.length} extracted entries.`);
-  console.log('Verified embedded uninstaller PE32/i386 GUI and manifest.');
+  console.log(`Verified embedded uninstaller PE32/i386 GUI and manifest, and the full application 32-bit Node SEA payload (${application.main.length} bytes).`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
