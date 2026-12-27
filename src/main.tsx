@@ -9,6 +9,8 @@ import './styles.css';
 import './upgrade.css';
 import './assistant.css';
 import './readability.css';
+import './paper.css';
+import './luxury.css';
 import { applyAppearance, cachedAppearance } from './lib/appearance';
 
 applyAppearance(cachedAppearance());

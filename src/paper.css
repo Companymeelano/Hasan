@@ -1,0 +1,71 @@
+/* Formal A5 layout, deliberately independent of screen theme and text size. */
+.paper {
+  --paper-ink: #191919; --paper-muted: #444; --paper-line: #797979; --paper-light: #e8e8e8;
+  width: 148mm; height: 210mm; min-height: 210mm; box-sizing: border-box;
+  padding: 7.5mm 7mm 6.5mm; background: #fff; color: #191919; direction: rtl;
+  display: flex; flex-direction: column; font-family: 'Vazirmatn', Tahoma, Arial, sans-serif;
+  font-size: 8pt; line-height: 1.45; overflow: hidden; position: relative; color-scheme: light;
+}
+.paper-top-rule { height: 1mm; flex: none; width: 100%; background: #222; margin-bottom: 2.5mm; position: relative; }
+.paper-top-rule::after { content: ''; position: absolute; inset-inline-start: 0; top: 1.35mm; width: 13mm; height: .25mm; background: #777; }
+.paper-header { display: flex; justify-content: space-between; align-items: center; gap: 3mm; padding: 0 0 2.3mm; border-bottom: .25mm solid #777; flex: none; }
+.paper-company { display: flex; align-items: center; gap: 2mm; min-width: 0; }
+.paper-company .brand-mark { color: #222; flex: none; }
+.paper-company h1 { font-size: 13pt; line-height: 1.3; margin: 0; font-weight: 700; color: #191919; }
+.paper-company p { font-size: 8pt; margin: .6mm 0 0; font-weight: 600; color: #191919; }
+.paper-company small { display: block; font-size: 6.5pt; margin-top: .4mm; color: #444; }
+.paper-header-label { text-align: left; direction: ltr; flex: none; padding-left: 1mm; border-left: .2mm solid #777; }
+.paper-header-label span { display: block; font: 700 8pt/1.2 Arial, sans-serif; letter-spacing: 1.1px; color: #191919; }
+.paper-header-label small { display: block; font: 500 4.8pt/1.3 Arial, sans-serif; letter-spacing: .35px; margin-top: .8mm; color: #444; }
+.paper-identifiers { display: flex; flex-wrap: wrap; gap: .6mm 2.5mm; justify-content: flex-start; color: #444; font-size: 6.3pt; padding-top: 1.2mm; flex: none; }
+.paper-title { display: flex; justify-content: space-between; align-items: center; gap: 3mm; padding: 3mm 0 2mm; border-bottom: .2mm solid #888; flex: none; }
+.paper-title > div:first-child { display: flex; flex-direction: column; gap: .6mm; }
+.paper-title > div:first-child > span { font-family: Arial, sans-serif; font-size: 5.5pt; letter-spacing: .25px; color: #555; }
+.paper-title h2 { font-size: 15pt; margin: 0; color: #191919; font-weight: 700; line-height: 1.2; }
+.paper-document-meta { display: flex; flex-direction: column; gap: .5mm; font-size: 6.8pt; text-align: left; flex: none; color: #444; }
+.paper-document-meta b { font-weight: 700; margin-inline-start: 1mm; color: #191919; }
+.paper-customer { margin-top: 2.2mm; padding: 1.5mm 2mm; border: .15mm solid #888; font-size: 7pt; flex: none; }
+.paper-section-label { color: #191919; font-weight: 700; font-size: 6.8pt; margin-bottom: 1mm; }
+.paper-customer-grid { display: grid; grid-template-columns: 1fr auto; gap: .8mm 2mm; }
+.paper-customer-grid > div { display: flex; align-items: baseline; gap: 1.2mm; min-width: 0; }
+.paper-customer-grid .paper-customer-address { grid-column: 1 / -1; }
+.paper-customer-grid span { color: #444; white-space: nowrap; }
+.paper-customer-grid strong { font-weight: 600; color: #191919; overflow-wrap: anywhere; }
+.paper-table { width: 100%; border-collapse: collapse; margin-top: 3mm; font-size: 6.8pt; table-layout: fixed; flex: none; color: #191919; }
+.paper-table th { background: #e8e8e8; border: .15mm solid #777; padding: 1.3mm .6mm; font-weight: 700; white-space: nowrap; text-align: center; color: #191919; }
+.paper-table th:nth-child(1) { width: 8%; } .paper-table th:nth-child(2) { width: 34%; } .paper-table th:nth-child(3) { width: 10%; } .paper-table th:nth-child(4) { width: 10%; } .paper-table th:nth-child(5) { width: 18%; } .paper-table th:nth-child(6) { width: 20%; }
+.paper-table td { padding: 1.4mm .8mm; border: .15mm solid #888; text-align: center; vertical-align: middle; line-height: 1.4; overflow-wrap: anywhere; }
+.paper-table td:nth-child(2) { text-align: right; }
+.paper-table td strong { font-weight: 600; }
+.paper-table td small { display: block; font-size: 6pt; color: #444; }
+.paper-spacer { flex: 1; min-height: 2mm; }
+.paper-totals { border: .2mm solid #777; padding: 1.7mm 2mm 1.3mm; font-size: 7pt; display: flex; flex-direction: column; gap: .4mm; flex: none; color: #191919; }
+.paper-totals > div { display: flex; justify-content: space-between; gap: 3mm; }
+.paper-totals b { font-weight: 700; white-space: nowrap; }
+.paper-totals b small { font-size: 6pt; font-weight: 500; }
+.paper-totals .paper-grand { border-top: .2mm solid #777; margin-top: .7mm; padding-top: .8mm; font-size: 8.5pt; font-weight: 700; }
+.paper-totals p { font-size: 6.5pt; margin: .8mm 0 0; color: #444; }
+.paper-totals p strong { color: #191919; }
+.paper-notes { font-size: 6.5pt; margin-top: 2mm; line-height: 1.5; flex: none; color: #444; }
+.paper-notes > strong { color: #191919; font-weight: 700; }
+.paper-notes p { margin: .5mm 0 0; color: #444; overflow-wrap: anywhere; }
+.paper-continuation { font-size: 7pt; color: #444; margin: 2mm 0 0; flex: none; }
+.paper-footer { margin-top: 3mm; border-top: .25mm solid #777; padding-top: 2mm; display: flex; flex-direction: column; align-items: stretch; font-size: 6.7pt; gap: 1.3mm; flex: none; color: #191919; }
+.paper-signatures { display: flex; justify-content: space-between; gap: 2mm; }
+.paper-signatures > div { display: flex; flex-direction: column; gap: 1.4mm; align-items: center; width: 43%; }
+.paper-signatures i { display: block; width: 70%; height: 4mm; border-bottom: .2mm dotted #888; }
+.paper-footer-contact { display: flex; justify-content: space-between; align-items: flex-start; gap: 1mm 3mm; color: #444; padding-top: .7mm; border-top: .15mm solid #bbb; }
+.paper-footer-contact > div:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.paper-footer-contact > div:nth-child(2) { flex: none; white-space: nowrap; }
+.paper-footer-contact span { font-weight: 600; }
+.paper-footer-contact strong, .paper-footer-contact b { color: #191919; font-weight: 600; }
+.paper-footer > small { width: 100%; text-align: center; font-size: 6pt; color: #555; }
+
+@media print {
+  .paper { width: 148mm !important; height: 210mm !important; min-height: 210mm !important; margin: 0 !important; border: 0 !important; box-shadow: none !important; overflow: hidden !important; }
+  .paper-header, .paper-customer, .paper-footer, .paper-totals { break-inside: avoid; }
+  .paper-table thead { display: table-header-group; }
+  .paper-table tr { break-inside: avoid; }
+  .paper-table th { background: #e8e8e8 !important; }
+  .paper .brand-mark { color: #222 !important; }
+}

@@ -7,7 +7,7 @@ import { Readable } from 'node:stream';
 import path from 'node:path';
 import os from 'node:os';
 
-const version = '3.1.3';
+const version = '3.1.4';
 const runtime = (process.versions as NodeJS.ProcessVersions & { bun?: string }).bun ? 'Bun' : 'Node';
 const runtimeVersion = (process.versions as NodeJS.ProcessVersions & { bun?: string }).bun || process.versions.node;
 const dataDirectory = path.join(process.env.APPDATA || path.join(os.homedir(), '.al-naser'), 'AlNaser');
