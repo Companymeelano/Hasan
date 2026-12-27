@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import * as PE from 'pe-library';
 import * as ResEdit from 'resedit';
 
-const file = 'release/AlNaser-Windows.exe';
+const file = process.argv[2] || 'release/AlNaser-Windows.exe';
 const data = await readFile(file);
 const pe = data.readUInt32LE(0x3c);
 if (data.toString('ascii', pe, pe + 4) !== 'PE\0\0') throw new Error('Invalid Windows executable');
@@ -29,9 +29,10 @@ if (groups.length) {
 }
 const versions = ResEdit.Resource.VersionInfo.fromEntries(resource.entries);
 const version = versions[0] || ResEdit.Resource.VersionInfo.create(1033, {}, []);
-version.setFileVersion(3, 1, 0, 0, 1033);
-version.setProductVersion(3, 1, 0, 0, 1033);
-version.setStringValues({ lang: 1033, codepage: 1200 }, { FileDescription: 'Al Naser Food Distribution', ProductName: 'Al Naser Food Distribution', CompanyName: 'Al Naser Food Distribution', OriginalFilename: 'AlNaser-Windows.exe', InternalName: 'AlNaser', FileVersion: '3.1.0.0', ProductVersion: '3.1.0.0', LegalCopyright: 'Al Naser Food Distribution' });
+const parts = JSON.parse(await readFile('package.json', 'utf8')).version.split('.').map(Number); while (parts.length < 4) parts.push(0);
+version.setFileVersion(parts[0], parts[1], parts[2], parts[3], 1033);
+version.setProductVersion(parts[0], parts[1], parts[2], parts[3], 1033);
+version.setStringValues({ lang: 1033, codepage: 1200 }, { FileDescription: 'Al Naser Food Distribution', ProductName: 'Al Naser Food Distribution', CompanyName: 'Al Naser Food Distribution', OriginalFilename: 'AlNaser-Windows.exe', InternalName: 'AlNaser', FileVersion: parts.join('.'), ProductVersion: parts.join('.'), LegalCopyright: 'Al Naser Food Distribution' });
 version.outputToResourceEntries(resource.entries);
 const manifestEntry = resource.entries.find((entry) => entry.type === 24 && entry.id === 1);
 const manifest = resource.getResourceEntriesAsString(24, 1)[0]?.[1];

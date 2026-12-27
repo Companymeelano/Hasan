@@ -1,6 +1,6 @@
 {
   "name": "al-naser-food-distribution",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "private": true,
   "description": "برنامهٔ مدیریت پیش‌فاکتور، فاکتور و استعلام قیمت پخش مواد غذایی آل ناصر",
   "author": "پخش مواد غذایی آل ناصر",
@@ -13,7 +13,8 @@
     "desktop": "npm run build && electron .",
     "desktop:dev": "electron . --dev",
     "package:win": "npm run icon && npm run build && electron-builder --win nsis portable --x64",
-    "package:portable": "npm run icon && npm run build && node scripts/windows-assets.mjs && bun build windows/server.ts --compile --target=bun-windows-x64-baseline --windows-hide-console --outfile=release/AlNaser-Windows.exe && node scripts/windows-patch.mjs",
+    "package:portable": "npm run icon && npm run build && node scripts/windows-assets.mjs && node scripts/windows-node.mjs",
+    "package:bun-x64": "npm run icon && npm run build && node scripts/windows-assets.mjs && bun build windows/server.ts --compile --target=bun-windows-x64-baseline --windows-hide-console --outfile=release/AlNaser-Windows-x64.exe && node scripts/windows-patch.mjs release/AlNaser-Windows-x64.exe",
     "package:zip": "npm run package:portable && node scripts/package-zip.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
@@ -38,6 +39,8 @@
     "bun": "1.5.0",
     "electron": "45.8.2",
     "electron-builder": "26.18.0",
+    "esbuild": "0.25.12",
+    "postject": "1.0.0-alpha.6",
     "resedit": "3.1.1",
     "sharp": "0.35.6",
     "typescript": "5.7.3",
@@ -76,5 +79,8 @@
       "installerLanguages": ["en_US", "fa_IR"],
       "language": "1065"
     }
+  },
+  "optionalDependencies": {
+    "node-win-x86": "22.24.0"
   }
 }

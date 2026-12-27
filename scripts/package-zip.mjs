@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
-const version = '3.1.0';
+const version = JSON.parse(await readFile('package.json', 'utf8')).version;
 const stage = 'release/package-v3';
 const archive = path.resolve(`artifacts/AlNaser-Windows-${version}.zip`);
 await mkdir('artifacts', { recursive: true });
@@ -12,6 +12,7 @@ await mkdir(`${stage}/licenses`, { recursive: true });
 await copyFile('release/AlNaser-Windows.exe', `${stage}/AlNaser-Windows.exe`);
 await copyFile('public/logo.svg', `${stage}/logo.svg`);
 await copyFile('artifacts/THIRD-PARTY-NOTICES.txt', `${stage}/THIRD-PARTY-NOTICES.txt`);
+await copyFile('artifacts/Node-LICENSE.txt', `${stage}/licenses/Node.txt`);
 await copyFile('windows/AlNaser-Diagnostic.cmd', `${stage}/AlNaser-Diagnostic.cmd`);
 const guide = await readFile(`artifacts/START-HERE-${version}.txt`, 'utf8');
 await writeFile(`${stage}/START-HERE.txt`, `\ufeff${guide}`);

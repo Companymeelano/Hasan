@@ -2,7 +2,7 @@
 setlocal
 chcp 65001 >nul
 echo ==============================================
-echo Al Naser 3.1.0 - Windows startup diagnostic
+echo Al Naser 3.1.1 - Windows startup diagnostic (32-bit / x64 compatible)
 echo ==============================================
 echo.
 set "APP=%~dp0AlNaser-Windows.exe"
@@ -12,6 +12,10 @@ if not exist "%APP%" (
   exit /b 2
 )
 echo Starting: %APP%
+echo Processor: %PROCESSOR_ARCHITECTURE% %PROCESSOR_ARCHITEW6432%
+powershell -NoProfile -Command "Write-Host ('OS 64-bit: ' + [Environment]::Is64BitOperatingSystem)" 2>nul
+echo SHA256 (compare with SHA256SUMS.txt):
+certutil -hashfile "%APP%" SHA256
 echo Log: %APPDATA%\AlNaser\startup.log
 echo If Windows shows an error, copy its exact text and exit code.
 echo.
@@ -19,6 +23,8 @@ start "" /wait "%APP%" --diagnostic
 set "CODE=%ERRORLEVEL%"
 echo.
 echo Exit code: %CODE%
+if "%CODE%"=="193" echo Windows reports an invalid executable format. Re-extract the complete ZIP and compare the SHA256 above.
+if "%CODE%"=="216" echo Windows reports that this executable is not compatible with this machine. Send the processor and OS lines above.
 if exist "%APPDATA%\AlNaser\startup.log" (
   echo.
   echo --- startup.log ---

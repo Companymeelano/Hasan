@@ -1,0 +1,92 @@
+import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { build } from 'esbuild';
+import postject from 'postject';
+import * as PE from 'pe-library';
+import * as ResEdit from 'resedit';
+
+const runtimeVersion = '22.24.0';
+const runtimeHash = '028b5b7034737b404997f65a9f594100d8cd39e0f138e0aaa56f2c991d16909d';
+const tarHash = '857f51190e54f25f2f9b84495a215881953e6501ae171bf72a6d7ee249f7c501';
+const fuse = 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2';
+const output = 'release/AlNaser-Windows.exe';
+const hash = (data) => createHash('sha256').update(data).digest('hex');
+const exists = async (file) => { try { await stat(file); return true; } catch { return false; } };
+const run = (command, args) => { const result = spawnSync(command, args, { stdio: 'inherit', shell: process.platform === 'win32' && command === 'npm' }); if (result.error) throw result.error; if (result.status !== 0) throw new Error(`${command} exited with ${result.status}`); };
+
+await mkdir('release', { recursive: true });
+if (Number(process.versions.node.split('.')[0]) !== 22) throw new Error('Build the Windows x86 package with Node.js 22.x (the embedded runtime is Node 22.24.0).');
+const pkg = JSON.parse(await readFile('package.json', 'utf8'));
+await build({ entryPoints: ['windows/server.ts'], outfile: 'release/AlNaser-server.cjs', bundle: true, platform: 'node', target: 'node22', format: 'cjs', logLevel: 'info' });
+const config = path.resolve('release/windows-sea.json');
+const blob = path.resolve('release/AlNaser-sea.blob');
+await writeFile(config, JSON.stringify({ main: path.resolve('release/AlNaser-server.cjs'), output: blob, disableExperimentalSEAWarning: true, useSnapshot: false, useCodeCache: false }));
+run(process.execPath, ['--experimental-sea-config', config]);
+const blobData = await readFile(blob);
+
+let runtime = 'node_modules/node-win-x86/bin/node.exe';
+if (!await exists(runtime)) {
+  const archive = `release/node-win-x86-${runtimeVersion}.tgz`;
+  if (!await exists(archive) || hash(await readFile(archive)) !== tarHash) { await rm(archive, { force: true }); run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['pack', `node-win-x86@${runtimeVersion}`, '--pack-destination', 'release', '--silent']); }
+  if (hash(await readFile(archive)) !== tarHash) throw new Error('Node x86 runtime archive checksum mismatch');
+  await mkdir('release/node-win-x86', { recursive: true });
+  run('tar', ['-xzf', archive, '-C', 'release/node-win-x86', '--strip-components=1']);
+  runtime = 'release/node-win-x86/bin/node.exe';
+}
+if (hash(await readFile(runtime)) !== runtimeHash) throw new Error('Node x86 runtime checksum mismatch');
+await copyFile(runtime, output);
+
+const original = await readFile(output);
+const peOffset = original.readUInt32LE(0x3c);
+if (original.readUInt16LE(peOffset + 4) !== 0x014c || original.readUInt16LE(peOffset + 24) !== 0x010b) throw new Error('The embedded runtime must be Windows PE32 (i386)');
+const security = peOffset + 24 + 96 + 4 * 8;
+const certificate = original.readUInt32LE(security);
+const certificateSize = original.readUInt32LE(security + 4);
+original.writeUInt32LE(0, security); original.writeUInt32LE(0, security + 4);
+await writeFile(output, certificate && certificateSize && certificate < original.length ? original.subarray(0, certificate) : original);
+await postject.inject(output, 'NODE_SEA_BLOB', blobData, { sentinelFuse: fuse });
+
+const data = await readFile(output);
+const pe = data.readUInt32LE(0x3c); const optional = pe + 24;
+if (data.toString('ascii', pe, pe + 4) !== 'PE\0\0' || data.readUInt16LE(pe + 4) !== 0x014c) throw new Error('Invalid Windows x86 executable');
+const sectionCount = data.readUInt16LE(pe + 6); const sectionTable = optional + data.readUInt16LE(pe + 20);
+const sections = Array.from({ length: sectionCount }, (_, index) => { const offset = sectionTable + index * 40; return { offset, name: data.toString('ascii', offset, offset + 8).replace(/\0/g, ''), virtualAddress: data.readUInt32LE(offset + 12), rawSize: data.readUInt32LE(offset + 16), rawPointer: data.readUInt32LE(offset + 20) }; });
+const resourceSection = sections.find((section) => section.name === '.rsrc');
+if (!resourceSection) throw new Error('Windows resource section was not found');
+const exe = PE.NtExecutable.from(data, { ignoreCert: true });
+const resource = PE.NtExecutableResource.from(exe);
+const sea = resource.entries.find((entry) => entry.type === 10 && entry.id === 'NODE_SEA_BLOB');
+if (!sea || !Buffer.from(sea.bin).equals(blobData)) throw new Error('The embedded application resource is missing or corrupt');
+const icon = ResEdit.Data.IconFile.from(await readFile('build/icon.ico'));
+const groups = ResEdit.Resource.IconGroupEntry.fromEntries(resource.entries);
+for (const group of groups) ResEdit.Resource.IconGroupEntry.replaceIconsForResource(resource.entries, group.id, group.lang, icon.icons.map((item) => item.data));
+if (!groups.length) ResEdit.Resource.IconGroupEntry.replaceIconsForResource(resource.entries, 101, 1033, icon.icons.map((item) => item.data));
+const versions = ResEdit.Resource.VersionInfo.fromEntries(resource.entries);
+const version = versions[0] || ResEdit.Resource.VersionInfo.create(1033, {}, []);
+const parts = pkg.version.split('.').map(Number); while (parts.length < 4) parts.push(0);
+version.setFileVersion(parts[0], parts[1], parts[2], parts[3], 1033);
+version.setProductVersion(parts[0], parts[1], parts[2], parts[3], 1033);
+version.setStringValues({ lang: 1033, codepage: 1200 }, { FileDescription: 'Al Naser Food Distribution', ProductName: 'Al Naser Food Distribution', CompanyName: 'Al Naser Food Distribution', OriginalFilename: 'AlNaser-Windows.exe', InternalName: 'AlNaser', FileVersion: parts.join('.'), ProductVersion: parts.join('.'), LegalCopyright: 'Al Naser Food Distribution' });
+version.outputToResourceEntries(resource.entries);
+const manifest = resource.getResourceEntriesAsString(24, 1)[0]?.[1];
+if (!manifest?.includes('{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}')) throw new Error('Windows 10 compatibility manifest is missing');
+resource.outputResource(exe, true, false);
+const generated = exe.getSectionByEntry(PE.Format.ImageDirectoryEntry.Resource);
+if (!generated?.data || generated.info.virtualAddress !== resourceSection.virtualAddress) throw new Error('Resource section moved unexpectedly');
+if (generated.data.byteLength > resourceSection.rawSize) throw new Error('Resource section is too large');
+Buffer.from(generated.data).copy(data, resourceSection.rawPointer);
+if (generated.data.byteLength < resourceSection.rawSize) data.fill(0, resourceSection.rawPointer + generated.data.byteLength, resourceSection.rawPointer + resourceSection.rawSize);
+data.writeUInt32LE(generated.info.virtualSize, resourceSection.offset + 8);
+data.writeUInt32LE(generated.info.virtualSize, optional + 96 + 2 * 8 + 4);
+data.writeUInt16LE(2, optional + 68);
+data.writeUInt32LE(0, optional + 64);
+data.writeUInt32LE(PE.calculateCheckSumForPE(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength)), optional + 64);
+await writeFile(output, data);
+const final = PE.NtExecutable.from(await readFile(output), { ignoreCert: true });
+const finalResource = PE.NtExecutableResource.from(final);
+if (!Buffer.from(finalResource.entries.find((entry) => entry.type === 10 && entry.id === 'NODE_SEA_BLOB')?.bin || []).equals(blobData)) throw new Error('The application resource changed during patching');
+if (ResEdit.Resource.IconGroupEntry.fromEntries(finalResource.entries)[0]?.icons?.length !== icon.icons.length) throw new Error('Windows icon resources are incomplete');
+if (data.readUInt16LE(optional + 68) !== 2 || data.readUInt32LE(optional + 64) !== PE.calculateCheckSumForPE(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength))) throw new Error('Windows GUI subsystem or checksum is invalid');
+console.log(`Built Windows x86 (32-bit) / x64-compatible GUI executable with Node ${runtimeVersion} and embedded application (${blobData.length} bytes).`);
