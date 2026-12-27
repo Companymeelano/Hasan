@@ -29,9 +29,9 @@ if (groups.length) {
 }
 const versions = ResEdit.Resource.VersionInfo.fromEntries(resource.entries);
 const version = versions[0] || ResEdit.Resource.VersionInfo.create(1033, {}, []);
-version.setFileVersion(3, 0, 0, 0, 1033);
-version.setProductVersion(3, 0, 0, 0, 1033);
-version.setStringValues({ lang: 1033, codepage: 1200 }, { FileDescription: 'Al Naser Food Distribution', ProductName: 'Al Naser Food Distribution', CompanyName: 'Al Naser Food Distribution', OriginalFilename: 'AlNaser-Windows.exe', InternalName: 'AlNaser', FileVersion: '3.0.0.0', ProductVersion: '3.0.0.0', LegalCopyright: 'Al Naser Food Distribution' });
+version.setFileVersion(3, 1, 0, 0, 1033);
+version.setProductVersion(3, 1, 0, 0, 1033);
+version.setStringValues({ lang: 1033, codepage: 1200 }, { FileDescription: 'Al Naser Food Distribution', ProductName: 'Al Naser Food Distribution', CompanyName: 'Al Naser Food Distribution', OriginalFilename: 'AlNaser-Windows.exe', InternalName: 'AlNaser', FileVersion: '3.1.0.0', ProductVersion: '3.1.0.0', LegalCopyright: 'Al Naser Food Distribution' });
 version.outputToResourceEntries(resource.entries);
 const manifestEntry = resource.entries.find((entry) => entry.type === 24 && entry.id === 1);
 const manifest = resource.getResourceEntriesAsString(24, 1)[0]?.[1];

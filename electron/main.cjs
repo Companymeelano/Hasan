@@ -1,6 +1,8 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
+const assistantProxy = require('./assistant-proxy.cjs');
+const assistantControllers = new Map();
 
 const isDev = process.argv.includes('--dev');
 let mainWindow;
@@ -43,6 +45,13 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  ipcMain.handle('assistant:status', async () => { const response = await assistantProxy.handleAssistantRequest(new Request('http://localhost/api/assistant/status')); return response.json(); });
+  ipcMain.handle('assistant:start', async (event, id, input) => {
+    if (event.sender !== mainWindow?.webContents || typeof id !== 'string' || !input || !['chat', 'test', 'speech', 'transcribe'].includes(input.action)) throw new Error('Invalid assistant request');
+    const controller = new AbortController(); assistantControllers.set(id, controller); const send = (value) => { if (!event.sender.isDestroyed()) event.sender.send('assistant:stream', { id, ...value }); };
+    void (async () => { try { const request = new Request(`http://localhost/api/assistant/${input.action}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-alnaser-assistant': '1', ...(typeof input.key === 'string' ? { 'x-alnaser-ai-key': input.key } : {}) }, body: JSON.stringify(input.body || {}), signal: controller.signal }); const response = await assistantProxy.handleAssistantRequest(request); const headers = Object.fromEntries(response.headers.entries()); send({ type: 'start', status: response.status, headers }); if (response.body) { const reader = response.body.getReader(); try { while (true) { const chunk = await reader.read(); if (chunk.done) break; send({ type: 'chunk', data: Array.from(chunk.value) }); } } finally { reader.releaseLock(); } } send({ type: 'end' }); } catch (error) { if (error?.name !== 'AbortError') send({ type: 'error', message: 'ارتباط با سرویس دستیار قطع شد.' }); } finally { assistantControllers.delete(id); } })();
+  });
+  ipcMain.handle('assistant:cancel', (event, id) => { if (event.sender !== mainWindow?.webContents) return; assistantControllers.get(id)?.abort(); assistantControllers.delete(id); });
   ipcMain.handle('store:get', async () => {
     try { return JSON.parse(await fs.readFile(dataFile(), 'utf8')); }
     catch (error) { if (error.code === 'ENOENT') return null; throw error; }

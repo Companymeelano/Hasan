@@ -2,7 +2,7 @@
 setlocal
 chcp 65001 >nul
 echo ==============================================
-echo Al Naser 3.0.0 - Windows startup diagnostic
+echo Al Naser 3.1.0 - Windows startup diagnostic
 echo ==============================================
 echo.
 set "APP=%~dp0AlNaser-Windows.exe"

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
-const version = '3.0.0';
+const version = '3.1.0';
 const stage = 'release/package-v3';
 const archive = path.resolve(`artifacts/AlNaser-Windows-${version}.zip`);
 await mkdir('artifacts', { recursive: true });
@@ -13,7 +13,7 @@ await copyFile('release/AlNaser-Windows.exe', `${stage}/AlNaser-Windows.exe`);
 await copyFile('public/logo.svg', `${stage}/logo.svg`);
 await copyFile('artifacts/THIRD-PARTY-NOTICES.txt', `${stage}/THIRD-PARTY-NOTICES.txt`);
 await copyFile('windows/AlNaser-Diagnostic.cmd', `${stage}/AlNaser-Diagnostic.cmd`);
-const guide = await readFile('artifacts/START-HERE-3.0.0.txt', 'utf8');
+const guide = await readFile(`artifacts/START-HERE-${version}.txt`, 'utf8');
 await writeFile(`${stage}/START-HERE.txt`, `\ufeff${guide}`);
 for (const [name, source] of Object.entries({ ExcelJS: 'exceljs', 'Jalaali-JS': 'jalaali-js', Lucide: 'lucide-react', React: 'react', ReactDOM: 'react-dom', Vazirmatn: '@fontsource/vazirmatn' })) await copyFile(`node_modules/${source}/LICENSE`, `${stage}/licenses/${name}.txt`);
 const hash = async (file) => createHash('sha256').update(await readFile(file)).digest('hex');
