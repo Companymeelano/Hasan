@@ -8,5 +8,8 @@ import App from './App';
 import './styles.css';
 import './upgrade.css';
 import './assistant.css';
+import './readability.css';
+import { applyAppearance, cachedAppearance } from './lib/appearance';
 
+applyAppearance(cachedAppearance());
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);

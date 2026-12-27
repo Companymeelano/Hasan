@@ -1,6 +1,7 @@
 import type { Data, Document, DocumentItem, Product, Status } from '../types';
 import { daysAgo, isoDate, jalali } from './format';
 import { documentNumber, totals } from './calculations';
+import { DEFAULT_APPEARANCE } from './appearance';
 
 const products: Product[] = [
   { id: 'p1', name: 'رب گوجه‌فرنگی', brand: 'چین‌چین', category: 'کنسرو و رب', unit: 'کارتن', packaging: '۱۲ × ۸۰۰ گرم', price: 1080000, costPrice: 880000, minStock: 20, baseUnit: 'kg', unitSize: 9.6 },
@@ -61,7 +62,7 @@ export function seedData(): Data {
       { id: 'q9', productName: 'عدس سبز', brand: 'گلستان', supplier: 'پخش بهین', price: 1200000, unit: 'کیسه', packaging: '۱۰ کیلویی', date: daysAgo(7), notes: 'قیمت هفتهٔ قبل', phone: '', baseUnit: 'kg', unitSize: 10 },
       { id: 'q10', productName: 'عدس سبز', brand: 'سبزفام', supplier: 'پخش کارون', price: 1160000, unit: 'کیسه', packaging: '۱۰ کیلویی', date: daysAgo(7), notes: 'قیمت هفتهٔ قبل', phone: '', baseUnit: 'kg', unitSize: 10 },
     ],
-    settings: { name: 'پخش مواد غذایی آل ناصر', manager: 'حسن آل ناصر', phone: '09161117699', address: 'اهواز، بنکدارن خیابان فردوسی فاز دوم', economicCode: '', nationalId: '', registration: '', defaultTax: 0, terms: 'اعتبار پیش‌فاکتور ۷ روز است. قیمت‌ها به تومان و شامل هزینه‌های اعلام‌شده می‌باشد.', autoBackup: true, backupRetention: 7 },
+    settings: { name: 'پخش مواد غذایی آل ناصر', manager: 'حسن آل ناصر', phone: '09161117699', address: 'اهواز، بنکدارن خیابان فردوسی فاز دوم', economicCode: '', nationalId: '', registration: '', defaultTax: 0, terms: 'اعتبار پیش‌فاکتور ۷ روز است. قیمت‌ها به تومان و شامل هزینه‌های اعلام‌شده می‌باشد.', autoBackup: true, backupRetention: 7, appearance: { ...DEFAULT_APPEARANCE } },
     counters: { quote: 12, invoice: 11 },
   };
 }
