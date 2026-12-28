@@ -1,0 +1,21 @@
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Printer, ScanLine } from 'lucide-react';
+import type { Data, Product } from '../types';
+import { barcodeFor, barcodeSvg, findBarcode } from '../lib/barcode';
+import { fa, money } from '../lib/format';
+import { Modal } from './Modal';
+
+export function BarcodeScanner({ data, onFind, label = 'اسکن بارکد کالا', placeholder = 'بارکد را اسکن کنید یا وارد کنید' }: { data: Data; onFind: (product: Product) => void; label?: string; placeholder?: string }) {
+  const [value, setValue] = useState(''); const [error, setError] = useState('');
+  const scan = () => { if (!value.trim()) return; const product = findBarcode(data, value); if (product) { onFind(product); setValue(''); setError(''); } else setError('کالایی با این بارکد پیدا نشد.'); };
+  return <div className="barcode-scanner"><label><ScanLine size={19} /><span>{label}</span><input aria-label={label} dir="ltr" value={value} placeholder={placeholder} onChange={(event) => { setValue(event.target.value); setError(''); }} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); scan(); } }} /><button type="button" className="button secondary small" onClick={scan}>یافتن کالا</button></label>{error && <small className="danger-text" role="alert">{error}</small>}</div>;
+}
+
+export function Labels({ data, onClose }: { data: Data; onClose: () => void }) {
+  const [selected, setSelected] = useState<string[]>([]); const [copies, setCopies] = useState(1); const [error, setError] = useState(''); const [printing, setPrinting] = useState(false);
+  useEffect(() => { if (!printing) return; document.body.classList.add('label-print'); document.documentElement.classList.add('label-print-root'); let fallback = 0; const cleanup = () => { clearTimeout(fallback); document.body.classList.remove('label-print'); document.documentElement.classList.remove('label-print-root'); setPrinting(false); }; window.addEventListener('afterprint', cleanup, { once: true }); const timer = window.setTimeout(() => { window.print(); fallback = window.setTimeout(cleanup, 60000); }, 150); return () => { clearTimeout(timer); clearTimeout(fallback); window.removeEventListener('afterprint', cleanup); document.body.classList.remove('label-print'); document.documentElement.classList.remove('label-print-root'); }; }, [printing]);
+  const products = data.products.filter((entry) => selected.includes(entry.id));
+  const print = () => { if (!products.length) return setError('حداقل یک کالا را انتخاب کنید.'); if (copies < 1 || copies > 100) return setError('تعداد برچسب باید بین ۱ و ۱۰۰ باشد.'); setError(''); setPrinting(true); };
+  return createPortal(<Modal title="چاپ برچسب و بارکد کالا" subtitle="بارکد Code 128 آفلاین؛ اندازهٔ پیش‌فرض برچسب ۵۰ × ۳۰ میلی‌متر است." onClose={onClose} wide><div className="label-controls"><div className="form-grid"><label>تعداد نسخه هر کالا<input type="number" min="1" max="100" value={copies} onChange={(event) => setCopies(Number(event.target.value))} /></label><div><button type="button" className="button secondary small" onClick={() => setSelected(selected.length === data.products.length ? [] : data.products.map((entry) => entry.id))}>{selected.length === data.products.length ? 'پاک‌کردن انتخاب' : 'انتخاب همه'}</button></div></div><div className="label-choices">{data.products.map((product) => <label key={product.id}><input type="checkbox" checked={selected.includes(product.id)} onChange={(event) => setSelected(event.target.checked ? [...selected, product.id] : selected.filter((entry) => entry !== product.id))} /><span>{product.name} <small>{product.brand}</small></span></label>)}</div>{error && <div className="form-error" role="alert">{error}</div>}<button className="button primary" type="button" onClick={print}><Printer size={18} />چاپ برچسب‌ها</button></div><div className="barcode-labels">{products.flatMap((product) => Array.from({ length: Math.max(1, Math.min(100, copies || 1)) }, (_, index) => <div className="barcode-label" key={`${product.id}-${index}`}><strong>{product.name}</strong><span>{product.brand} • {product.unit}</span><div dangerouslySetInnerHTML={{ __html: barcodeSvg(barcodeFor(product)) }} /><b>{money(product.price)} <small>تومان</small></b><small>{fa(index + 1)} / {fa(copies || 1)}</small></div>))}</div></Modal>, document.body);
+}

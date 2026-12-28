@@ -11,6 +11,7 @@ import './assistant.css';
 import './readability.css';
 import './paper.css';
 import './luxury.css';
+import './features.css';
 import { applyAppearance, cachedAppearance } from './lib/appearance';
 
 applyAppearance(cachedAppearance());

@@ -1,6 +1,6 @@
 Unicode true
 !ifndef VERSION
-  !define VERSION "3.1.4"
+  !define VERSION "3.2.0"
 !endif
 !ifndef VERSION_DOTTED
   !define VERSION_DOTTED "${VERSION}.0"
